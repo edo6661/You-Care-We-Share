@@ -1,0 +1,91 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-heading: "Orbitron", var(--font-sans);
+
+  --color-joy: #fde047;
+  --color-sadness: #60a5fa;
+  --color-anger: #f87171;
+  --color-disgust: #4ade80;
+  --color-fear: #c084fc;
+
+  --color-background: #050508;
+  --color-surface: rgba(20, 20, 25, 0.4);
+  --color-foreground: #ffffff;
+  --color-foreground-muted: #94a3b8;
+
+  --radius-btn: 12px;
+  --radius-card: 24px;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  overflow: hidden; /* Prevent scrolling karena ini full canvas experience */
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+
+.hq-console {
+  background: linear-gradient(
+    145deg,
+    rgba(20, 20, 28, 0.4) 0%,
+    rgba(5, 5, 8, 0.7) 100%
+  );
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow:
+    0 40px 80px rgba(0, 0, 0, 0.8),
+    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  transition:
+    box-shadow 0.8s ease-in-out,
+    border-color 0.8s ease-in-out;
+}
+
+.hq-console.state-idle {
+  box-shadow:
+    0 0 80px rgba(192, 132, 252, 0.05),
+    0 40px 80px rgba(0, 0, 0, 0.8);
+}
+.hq-console.state-success {
+  box-shadow:
+    0 0 100px rgba(253, 224, 71, 0.15),
+    0 40px 80px rgba(0, 0, 0, 0.8);
+  border-top-color: rgba(253, 224, 71, 0.3);
+}
+.hq-console.state-failed {
+  box-shadow:
+    0 0 100px rgba(96, 165, 250, 0.15),
+    0 40px 80px rgba(0, 0, 0, 0.8);
+  border-top-color: rgba(96, 165, 250, 0.3);
+}
+
+@keyframes scanline {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.scanner-input:focus-within {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.6),
+    rgba(255, 255, 255, 0.03),
+    rgba(0, 0, 0, 0.6)
+  );
+  background-size: 200% 100%;
+  animation: scanline 2.5s infinite linear;
+}

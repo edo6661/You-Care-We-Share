@@ -1,0 +1,739 @@
+tolong perbagus web nya, silahkan jika ingin diberikan animasi advanced
+<file path="package.json">
+{
+  "name": "landing-page",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.2.0",
+    "framer-motion": "^12.38.0",
+    "gsap": "^3.14.2",
+    "i18next": "^25.8.11",
+    "lucide-react": "^0.575.0",
+    "motion": "^12.34.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-helmet-async": "^3.0.0",
+    "react-i18next": "^16.5.4",
+    "react-router-dom": "^7.13.2",
+    "tailwindcss": "^4.2.0",
+    "three": "^0.183.0",
+    "unity-webgl": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.183.1",
+    "@vitejs/plugin-react-swc": "^4.2.2",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vite": "^7.3.1"
+  }
+}
+</file>
+
+<file path="src/App.tsx">
+import Home from './pages/Home';
+
+const App = () => {
+  return (
+    <main className="min-h-screen w-full flex items-center justify-center p-4">
+      <Home />
+    </main>
+  );
+}
+
+export default App;
+</file>
+
+<file path="src/components/MemoryOrbs3D.tsx">
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+
+type Status = 'idle' | 'loading' | 'success' | 'failed';
+
+const MemoryOrbs3D = ({ status }: { status: Status }) => {
+  const mountRef = useRef<HTMLDivElement>(null);
+
+
+
+  const statusRef = useRef<Status>(status);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  useEffect(() => {
+    if (!mountRef.current) return;
+
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 8;
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    mountRef.current.appendChild(renderer.domElement);
+
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+
+
+    const orbsData = [
+      { color: 0xfde047, x: -4, y: 2, z: -2, speed: 1.2 },
+      { color: 0x60a5fa, x: 5, y: 3, z: -4, speed: 0.8 },
+      { color: 0xf87171, x: -5, y: -2, z: -3, speed: 1.5 },
+      { color: 0x4ade80, x: 4, y: -3, z: -5, speed: 1.0 },
+      { color: 0xc084fc, x: 0, y: 4, z: -6, speed: 1.1 },
+    ];
+
+
+    const geometry = new THREE.SphereGeometry(1.2, 64, 64);
+
+
+    const orbs: { mesh: THREE.Mesh; material: THREE.MeshPhysicalMaterial; initialY: number; speed: number }[] = [];
+
+    orbsData.forEach((data) => {
+
+      const material = new THREE.MeshPhysicalMaterial({
+        color: data.color,
+        emissive: data.color,
+        emissiveIntensity: 0.2,
+        roughness: 0.1,
+        metalness: 0.1,
+        transmission: 0.9,
+        thickness: 1.5,
+        ior: 1.5,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(data.x, data.y, data.z);
+
+
+      const pointLight = new THREE.PointLight(data.color, 2, 10);
+      mesh.add(pointLight);
+
+      scene.add(mesh);
+      orbs.push({ mesh, material, initialY: data.y, speed: data.speed });
+    });
+
+
+    let animationFrameId: number;
+    let time = 0;
+
+    const animate = () => {
+      time += 0.01;
+      const currentStatus = statusRef.current;
+
+      orbs.forEach((orb, index) => {
+
+        orb.mesh.position.y = orb.initialY + Math.sin(time * orb.speed) * 0.5;
+        orb.mesh.rotation.y += 0.005 * orb.speed;
+        orb.mesh.rotation.x += 0.002 * orb.speed;
+
+
+        const targetScale = new THREE.Vector3(1, 1, 1);
+        let targetEmissive = 0.2;
+
+        if (currentStatus === 'success') {
+          if (index === 0) {
+            targetScale.set(2, 2, 2);
+            targetEmissive = 0.8;
+          } else {
+            targetScale.set(0.3, 0.3, 0.3);
+            targetEmissive = 0.05;
+          }
+        } else if (currentStatus === 'failed') {
+          if (index === 1) {
+            targetScale.set(2, 2, 2);
+            targetEmissive = 0.8;
+          } else {
+            targetScale.set(0.3, 0.3, 0.3);
+            targetEmissive = 0.05;
+          }
+        }
+
+
+        orb.mesh.scale.lerp(targetScale, 0.05);
+        orb.material.emissiveIntensity = THREE.MathUtils.lerp(orb.material.emissiveIntensity, targetEmissive, 0.05);
+      });
+
+      renderer.render(scene, camera);
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animate();
+
+
+    const handleResize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', handleResize);
+
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(animationFrameId);
+      if (mountRef.current && renderer.domElement.parentNode === mountRef.current) {
+        mountRef.current.removeChild(renderer.domElement);
+      }
+      geometry.dispose();
+      orbs.forEach(orb => orb.material.dispose());
+      renderer.dispose();
+    };
+  }, []);
+
+  return <div ref={mountRef} className="absolute inset-0 z-0 pointer-events-none" />;
+};
+
+export default MemoryOrbs3D;
+</file>
+
+<file path="src/constants/dataLolos.ts">
+export const DATA_LOLOS = [
+  "Rezzi Arvinof Arfa",
+  "Nabila Kirana Batubara",
+  "Joshua Roberto Siantur",
+  "Zahra Indalasari",
+  "Akil Akbar Sofyan",
+  "Intji Quirin Fathinah",
+  "Hatta Musthafa",
+  "Muhamad Alfin Ariefundra",
+  "Cessy Arincho Abdullah",
+  "Muhamad Pandu Nugraha",
+  "Fairuz Sholeha Wardatul Janna",
+  "Liviana Anggraeni Wicaksono",
+  "Zydna Ilma Wardaty",
+  "Infinity Aksama Dei",
+  "Arnita Cahaya Bintang",
+  "Alyka Syafira Zabiansyah",
+  "Muhammad Alvin Ariefa",
+  "Az Zahra Aulia Manii",
+  "Vanessa Aulia",
+  "Salma Putri",
+  "Luthfiana Safa Anggraeni",
+  "Chayara Lubna Rafeylah",
+  "Lovely Faddeia Zara",
+  "Rasti Putri Cahyani",
+  "Calysta Nadhifa Athirah",
+  "Daniera Ilma Serepinanisa Putra",
+  "Azkia Callista Maulana",
+  "Sharleen Raina Dwi Putri",
+  "Jovelyn Tjhin",
+  "Zelda Hanifah Zaneta",
+  "Aurell Callysta Aurora",
+  "Arsyila Maysa Alekia",
+  "Biancha julietta kurnain",
+  "Farrel Alfiano",
+  "Soraya Yuneeta Sakhi",
+  "Najwa Qalitza Maitara",
+  "M Faza At Thariq",
+  "Juwita Nur Magfirah",
+  "Salsabilah Aulia Putri",
+  "Michella Septania",
+  "Naira Sabrina",
+  "Nadiyah",
+  "Davina Vanezhylla Nabil",
+  "Dina Destrianti",
+  "Kayla Putri Elkeano",
+  "Oktiya Finanto",
+  "Khaira Salistya Putri",
+  "Caritas Naftalie Law",
+  "Kin Hakan Azriel Gobel",
+  "Adila Kirani Ayu Mardiana",
+  "Conchita Sophie Rianti Havid",
+  "Amanda Zakia Humaira",
+  "Muflihah Kamila",
+  "Tsaniata Ramadhani Riduan",
+  "Motiva Sofian",
+  "Sadra Kumila",
+  "Kaizan Havy Ammardin",
+  "Jasmine Kansha Fairuz",
+  "Aqila Jasmine Kirana",
+  "Keisha Indira Rizky",
+  "Keyla Rahmayusa Putri",
+  "Rifky Maulana",
+  "Shabrina Faradillah",
+  "Aurelia Zahra Kinasih",
+  "Sabrina Putri Andinta",
+  "Yolanda Ferawati Cahya Saputri",
+  "Elvira Khairunnisa",
+  "Nabilla Alendia Zahra",
+  "Ismayanti Kamila",
+  "Shalihah Qanitah Bashirah",
+  "Khansa Syazani Badawi",
+  "Nasfa Naurah Salsabila",
+  "Aufa Luthfi Annizam",
+  "Alvira Khairunnisa",
+  "Avika Kanaumi Khoirunnisa",
+  "Zemma Humaira Labibah",
+  "Resya Shafa Auliya",
+];
+</file>
+
+<file path="src/i18n.ts">
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+
+const resources = {
+  en: {},
+  id: {},
+};
+
+i18n.use(initReactI18next).init({
+  resources,
+  lng: "id",
+  fallbackLng: "id",
+  interpolation: { escapeValue: false },
+});
+
+export default i18n;
+</file>
+
+<file path="src/index.css">
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-heading: "Orbitron", var(--font-sans);
+
+  /* Inside Out Emotion Colors - Neon & Vibrant */
+  --color-joy: #fde047;
+  --color-sadness: #60a5fa;
+  --color-anger: #f87171;
+  --color-disgust: #4ade80;
+  --color-fear: #c084fc;
+
+  --color-background: #050508;
+  --color-surface: rgba(20, 20, 25, 0.4);
+
+  --color-foreground: #ffffff;
+  --color-foreground-muted: #94a3b8;
+  --color-border: rgba(255, 255, 255, 0.08);
+
+  --radius-btn: 16px;
+  --radius-card: 32px;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  background: radial-gradient(circle at 50% 100%, #1e1b4b 0%, #050508 100%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+
+/* HQ Console Style - High-Tech Mind Control Panel */
+.hq-console {
+  background: linear-gradient(
+    145deg,
+    rgba(25, 25, 35, 0.6) 0%,
+    rgba(10, 10, 15, 0.8) 100%
+  );
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.9),
+    inset 0 2px 20px rgba(255, 255, 255, 0.05);
+  transition: box-shadow 0.5s ease-in-out;
+}
+
+/* Dynamic State Shadows for the Console */
+.hq-console.state-idle {
+  box-shadow:
+    0 0 50px rgba(192, 132, 252, 0.1),
+    0 30px 60px rgba(0, 0, 0, 0.9);
+}
+.hq-console.state-success {
+  box-shadow:
+    0 0 60px rgba(253, 224, 71, 0.2),
+    0 30px 60px rgba(0, 0, 0, 0.9);
+  border-top: 1px solid rgba(253, 224, 71, 0.4);
+}
+.hq-console.state-failed {
+  box-shadow:
+    0 0 60px rgba(96, 165, 250, 0.2),
+    0 30px 60px rgba(0, 0, 0, 0.9);
+  border-top: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+/* Volumetric Memory Orb Style */
+.memory-orb {
+  border-radius: 50%;
+  box-shadow:
+    inset -10px -10px 20px rgba(0, 0, 0, 0.5),
+    inset 10px 10px 20px rgba(255, 255, 255, 0.6),
+    0 0 30px var(--orb-color, rgba(255, 255, 255, 0.5)),
+    0 0 60px var(--orb-color, rgba(255, 255, 255, 0.3));
+}
+
+/* Scanner line animation for input */
+@keyframes scanline {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.scanner-input:focus-within {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.05),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: scanline 3s infinite linear;
+}
+</file>
+
+<file path="src/main.tsx">
+import ReactDOM from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+import './i18n';
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <App />
+);
+</file>
+
+<file path="src/pages/Home.tsx">
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, ArrowLeft, Fingerprint } from 'lucide-react';
+import { DATA_LOLOS } from '../constants/dataLolos';
+import MemoryOrbs3D from '../components/MemoryOrbs3D';
+
+// Import aset gambar karakter
+import joyImg from '../assets/inside-out-characters/joy.webp';
+import sadnessImg from '../assets/inside-out-characters/sadness.webp';
+import angerImg from '../assets/inside-out-characters/anger.webp';
+import disgustImg from '../assets/inside-out-characters/disgust.webp';
+import fearImg from '../assets/inside-out-characters/fear.webp';
+
+type Status = 'idle' | 'loading' | 'success' | 'failed';
+
+const Home = () => {
+  const [searchName, setSearchName] = useState('');
+  const [status, setStatus] = useState<Status>('idle');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchName.trim()) return;
+
+    setStatus('loading');
+
+    setTimeout(() => {
+      const sanitizedInput = searchName.trim().replace(/\s+/g, ' ').toLowerCase();
+      const isAccepted = DATA_LOLOS.some(
+        (nama) => nama.toLowerCase() === sanitizedInput
+      );
+
+      if (isAccepted) {
+        setStatus('success');
+      } else {
+        setStatus('failed');
+      }
+    }, 3000); // Diperpanjang sedikit agar animasi tabung terlihat
+  };
+
+  const resetSearch = () => {
+    setStatus('idle');
+    setSearchName('');
+  };
+
+  return (
+    <div className="relative w-full h-screen flex items-center justify-center p-4 overflow-hidden">
+      <MemoryOrbs3D status={status} />
+
+      {/* Dynamic Background Tint based on Emotion */}
+      <motion.div
+        className="absolute inset-0 pointer-events-none z-0"
+        animate={{
+          backgroundColor: status === 'success' ? 'rgba(253, 224, 71, 0.05)' :
+            status === 'failed' ? 'rgba(96, 165, 250, 0.05)' :
+              'rgba(0,0,0,0.2)'
+        }}
+        transition={{ duration: 1 }}
+      />
+
+      <motion.div
+        layout
+        className={`hq-console state-${status} rounded-[var(--radius-card)] p-8 sm:p-10 w-full max-w-md relative z-10 min-h-[460px] flex flex-col justify-center`}
+      >
+        <AnimatePresence mode="wait">
+          {/* ================= IDLE STATE ================= */}
+          {status === 'idle' && (
+            <motion.div
+              key="idle"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}
+              transition={{ duration: 0.4, type: "spring", bounce: 0.3 }}
+            >
+              <div className="text-center mb-8">
+                {/* Karakter Lineup */}
+                <div className="flex justify-center items-end gap-3 mb-6 h-16">
+                  {[
+                    { img: angerImg, color: 'shadow-anger' },
+                    { img: fearImg, color: 'shadow-fear' },
+                    { img: joyImg, color: 'shadow-joy', scale: 1.2 },
+                    { img: disgustImg, color: 'shadow-disgust' },
+                    { img: sadnessImg, color: 'shadow-sadness' }
+                  ].map((char, i) => (
+                    <motion.div
+                      key={i}
+                      className="relative"
+                      animate={{ y: [0, -10, 0] }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 3 + (i * 0.2),
+                        delay: i * 0.15,
+                        ease: "easeInOut"
+                      }}
+                    >
+                      <img
+                        src={char.img}
+                        alt="emotion"
+                        className={`w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-[0_5px_15px_rgba(255,255,255,0.2)]`}
+                        style={{ transform: char.scale ? `scale(${char.scale})` : 'scale(1)' }}
+                      />
+                    </motion.div>
+                  ))}
+                </div>
+
+                <h1 className="text-3xl font-bold tracking-wider mb-2 font-heading">
+                  HQ <span className="text-transparent bg-clip-text bg-gradient-to-r from-joy via-fear to-sadness">CONSOLE</span>
+                </h1>
+                <p className="text-foreground-muted text-sm px-4">
+                  Pusat Kendali Pikiran. Masukkan ID subjek untuk memindai Arsip Memori Jangka Panjang.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="relative flex flex-col gap-6">
+                <div className="relative flex items-center group scanner-input rounded-[var(--radius-btn)] transition-all">
+                  <Search className="absolute left-4 text-foreground-muted w-5 h-5 group-focus-within:text-joy transition-colors z-10" />
+                  <input
+                    type="text"
+                    value={searchName}
+                    onChange={(e) => setSearchName(e.target.value)}
+                    placeholder="Contoh: Nabila Kirana..."
+                    className="w-full bg-black/40 border border-white/10 rounded-[var(--radius-btn)] py-4 pl-12 pr-4 text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-joy/60 focus:bg-black/60 transition-all duration-300 shadow-[inset_0_4px_20px_rgba(0,0,0,0.5)] font-medium"
+                    required
+                  />
+                  <div className="absolute right-4 text-white/10 group-focus-within:text-joy/40 transition-colors pointer-events-none">
+                    <Fingerprint className="w-6 h-6" />
+                  </div>
+                </div>
+
+                {/* Tactile 3D Console Button */}
+                <motion.button
+                  whileHover={{ y: -2 }}
+                  whileTap={{ y: 4, boxShadow: "0 0px 0px rgba(0,0,0,0)" }}
+                  type="submit"
+                  className="w-full relative bg-gradient-to-b from-yellow-300 to-yellow-600 shadow-[0_6px_0_#a16207,0_15px_20px_rgba(253,224,71,0.2)] text-black font-extrabold py-4 rounded-full uppercase tracking-widest text-sm transition-all flex items-center justify-center gap-2 group overflow-hidden"
+                >
+                  <div className="absolute inset-0 w-full h-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <span className="relative z-10 font-heading">Tarik Memori Inti</span>
+                </motion.button>
+              </form>
+            </motion.div>
+          )}
+
+          {/* ================= LOADING STATE (Memory Tube) ================= */}
+          {status === 'loading' && (
+            <motion.div
+              key="loading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 1.1 }}
+              className="flex flex-col items-center justify-center text-center py-4"
+            >
+              {/* Memory Tube Animation */}
+              <div className="relative w-16 h-40 mb-8 rounded-full border-2 border-white/10 bg-black/50 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] overflow-hidden flex items-center justify-center">
+                {/* Background glowing rings in the tube */}
+                <div className="absolute inset-0 flex flex-col justify-between py-2 opacity-30">
+                  <div className="w-full h-1 bg-white/40 blur-[1px]"></div>
+                  <div className="w-full h-1 bg-white/40 blur-[1px]"></div>
+                  <div className="w-full h-1 bg-white/40 blur-[1px]"></div>
+                </div>
+
+                {/* The glowing memory orb travelling up */}
+                <motion.div
+                  className="w-10 h-10 rounded-full bg-white absolute bottom-[-50px]"
+                  style={{
+                    boxShadow: "0 0 20px #fff, 0 0 40px #fde047, inset 0 0 10px #ca8a04"
+                  }}
+                  animate={{ y: [-80, -250] }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 1.2,
+                    ease: "circIn"
+                  }}
+                />
+              </div>
+
+              <motion.h2
+                animate={{ opacity: [0.4, 1, 0.4] }}
+                transition={{ repeat: Infinity, duration: 1.5 }}
+                className="text-xl font-bold font-heading tracking-wide"
+              >
+                MEMINDAI ARSIP...
+              </motion.h2>
+              <p className="text-foreground-muted text-sm mt-3 px-4 leading-relaxed">
+                Menyusuri labirin *Long Term Memory* mencari <span className="text-white font-semibold">"{searchName}"</span>.
+              </p>
+            </motion.div>
+          )}
+
+          {/* ================= SUCCESS STATE (JOY) ================= */}
+          {status === 'success' && (
+            <motion.div
+              key="success"
+              initial={{ opacity: 0, scale: 0.8, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30 }}
+              transition={{ type: "spring", bounce: 0.5, duration: 0.7 }}
+              className="flex flex-col items-center text-center"
+            >
+              <motion.div
+                animate={{ y: [0, -15, 0] }}
+                transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                className="relative mb-6 flex justify-center mt-4"
+              >
+                <div className="absolute inset-0 bg-joy/40 blur-[50px] rounded-full scale-150" />
+                <motion.img
+                  src={joyImg}
+                  alt="Joy"
+                  className="w-40 h-40 object-contain relative z-10 drop-shadow-[0_15px_35px_rgba(253,224,71,0.7)]"
+                  initial={{ scale: 0.5, rotate: -15 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", bounce: 0.6, delay: 0.2 }}
+                />
+              </motion.div>
+              <h2 className="text-3xl font-bold text-joy mb-3 drop-shadow-[0_0_20px_rgba(253,224,71,0.5)] font-heading uppercase">
+                Memori Emas!
+              </h2>
+              <p className="text-foreground mb-8 text-base leading-relaxed px-2">
+                Luar biasa! <strong>{searchName}</strong> berhasil lolos. Joy sedang menekan semua tombol bahagia di konsol!
+              </p>
+              <motion.button
+                whileHover={{ scale: 1.05, backgroundColor: "rgba(253,224,71,0.15)" }}
+                whileTap={{ scale: 0.95 }}
+                onClick={resetSearch}
+                className="flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-white/5 text-foreground transition-all border border-joy/30 hover:border-joy text-sm font-bold tracking-wide"
+              >
+                <ArrowLeft className="w-4 h-4" /> KEMBALI KE PANEL
+              </motion.button>
+            </motion.div>
+          )}
+
+          {/* ================= FAILED STATE (SADNESS) ================= */}
+          {status === 'failed' && (
+            <motion.div
+              key="failed"
+              initial={{ opacity: 0, scale: 0.9, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30 }}
+              transition={{ type: "spring", bounce: 0.4, duration: 0.7 }}
+              className="flex flex-col items-center text-center"
+            >
+              <motion.div
+                animate={{ y: [0, 8, 0] }}
+                transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+                className="relative mb-6 flex justify-center mt-4"
+              >
+                <div className="absolute inset-0 bg-sadness/30 blur-[50px] rounded-full scale-150" />
+                <motion.img
+                  src={sadnessImg}
+                  alt="Sadness"
+                  className="w-40 h-40 object-contain relative z-10 drop-shadow-[0_15px_35px_rgba(96,165,250,0.5)] opacity-90"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 1 }}
+                />
+              </motion.div>
+              <h2 className="text-3xl font-bold text-sadness mb-3 drop-shadow-[0_0_20px_rgba(96,165,250,0.4)] font-heading uppercase">
+                Memori Biru...
+              </h2>
+              <p className="text-foreground-muted mb-8 text-base leading-relaxed px-2">
+                Maaf, memori <strong>{searchName}</strong> tidak ditemukan. Sadness sedang menangisi bola memori ini sekarang...
+              </p>
+              <motion.button
+                whileHover={{ scale: 1.05, backgroundColor: "rgba(96,165,250,0.15)" }}
+                whileTap={{ scale: 0.95 }}
+                onClick={resetSearch}
+                className="flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-white/5 text-foreground transition-all border border-sadness/30 hover:border-sadness text-sm font-bold tracking-wide"
+              >
+                <ArrowLeft className="w-4 h-4" /> KEMBALI KE PANEL
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </div>
+  );
+};
+
+export default Home;
+</file>
+
+<file path="tsconfig.json">
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+</file>
+
+<file path="vite.config.ts">
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react-swc";
+import tailwindcss from "@tailwindcss/vite";
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+});
+</file>
+
+</files>
