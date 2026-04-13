@@ -105,7 +105,7 @@ const Home = () => {
                 </div>
 
                 <motion.h1 variants={itemVariants} className="text-3xl font-bold tracking-widest mb-2 font-heading">
-                  HQ <span className="text-transparent bg-clip-text bg-gradient-to-r from-joy via-fear to-sadness animate-pulse">CONSOLE</span>
+                  You <span className="text-transparent bg-clip-text bg-gradient-to-r from-joy via-fear to-sadness animate-pulse">Care We Share</span>
                 </motion.h1>
                 <motion.p variants={itemVariants} className="text-foreground-muted text-sm px-4">
                   Sistem Analisis Memori Jangka Panjang. Identifikasi subjek diperlukan.
